@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
+
+if TYPE_CHECKING:
+    from .actions import Action
 
 
 class InvalidStateError(ValueError):
@@ -124,3 +127,13 @@ class State:
         if not isinstance(goal, State):
             raise TypeError("goal must be a State instance")
         return self.key() == goal.key()
+
+    def get_legal_actions(self) -> list[Action]:
+        """Return all actions currently legal in this state.
+
+        The local import avoids a runtime circular dependency between the
+        state and action modules while exposing the shared object API.
+        """
+        from .actions import get_legal_actions
+
+        return get_legal_actions(self)

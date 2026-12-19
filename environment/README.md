@@ -1,105 +1,194 @@
 # Environment — Blocks World
 
-This directory contains the symbolic Blocks World environment used by Smart Blocks Planner. The environment represents block configurations, validates states, and checks and applies action preconditions and effects.
+This directory contains the symbolic Blocks World environment used by Smart Blocks Planner. It represents complete block configurations, validates state invariants, checks action preconditions, applies atomic state transitions, generates legal actions, and simulates action sequences.
 
-## State
+## Public API
 
-The `State` class in `state.py` represents a complete Blocks World configuration.
-
-In a state mapping, each block is mapped to the support it is currently resting on:
+The main environment API is exported from `environment`:
 
 ```python
-{
+from environment import (
+    Action,
+    InvalidActionError,
+    InvalidStateError,
+    SimulationResult,
+    State,
+    apply_action,
+    get_legal_actions,
+    is_legal,
+    simulate,
+)
+```
+
+## State representation
+
+The `State` class in `state.py` represents a complete Blocks World configuration. Its `blocks` mapping assigns exactly one support to every block:
+
+```python
+state = State({
     "A": "TABLE",
     "B": "A",
     "C": "TABLE",
-}
+})
 ```
 
 In this example, block B is on top of block A. A support can be:
 
-- Another block name
-- `TABLE` — the table
-- `HAND` — the robot's hand
+- another block name;
+- `State.TABLE` (`"TABLE"`), representing the table;
+- `State.HAND` (`"HAND"`), representing the robot's hand.
 
-The `State` class provides the following operations:
+The robot can hold at most one block. A held block cannot support another block. The state validator also rejects unknown supports, self-support, multiple direct blocks on one support, and circular stacking relationships.
 
-- Create and automatically validate a state.
-- Create an independent copy with `copy()`.
-- Generate a stable, hashable state key with `key()`.
-- Compare a state with a goal using `is_goal(goal)`.
-- Get a block's support with `support_of(block)`.
-- Check whether a block is clear with `is_clear(block)`.
-- Find the block currently held by the robot with `held_block()`.
-- Check whether the robot's hand is empty with `hand_empty()`.
+Useful `State` methods are:
 
-Invalid configurations raise `InvalidStateError`. The environment rejects circular relationships, self-supporting blocks, multiple direct blocks on the same support, and states with more than one held block.
+- `copy()` — create an independent state copy;
+- `key()` — return a stable, hashable representation for visited-state tracking;
+- `is_goal(goal)` — compare the complete configuration with a goal state;
+- `support_of(block)` — return a block's current support;
+- `is_clear(block)` — check whether no block is directly on the block;
+- `held_block()` — return the held block or `None`;
+- `hand_empty()` — check whether the hand is empty;
+- `get_legal_actions()` — return the currently legal actions in deterministic order.
 
-## Action
+Invalid configurations raise `InvalidStateError` during construction.
+
+## Actions
 
 The `actions.py` module defines the four basic Blocks World actions:
 
-- `PICKUP(A)` — Pick up block A when it is on the table and clear.
-- `PUTDOWN(A)` — Put held block A down on the table.
-- `STACK(A, B)` — Place held block A on top of clear block B.
-- `UNSTACK(A, B)` — Remove clear block A from block B and hold it.
+- `PICKUP(A)` — pick up clear block A from the table while the hand is empty;
+- `PUTDOWN(A)` — put held block A down on the table;
+- `STACK(A, B)` — place held block A on clear block B;
+- `UNSTACK(A, B)` — remove clear block A from block B while the hand is empty.
 
-Actions are created as follows:
+Actions are immutable and created as follows:
 
 ```python
-from environment import Action
-
 pickup = Action("PICKUP", "A")
+putdown = Action("PUTDOWN", "A")
 stack = Action("STACK", "A", "B")
+unstack = Action("UNSTACK", "A", "B")
 ```
 
-## Action Validation and Application
-
-Use `is_legal()` to check whether an action satisfies the current state's preconditions:
+Their string representations are stable:
 
 ```python
-from environment import is_legal
+str(pickup)  # "PICKUP(A)"
+str(stack)   # "STACK(A, B)"
+```
 
-if is_legal(state, pickup):
+## Action validation and application
+
+Use `is_legal()` to check an action without modifying the state:
+
+```python
+state = State({"A": "TABLE", "B": "TABLE"})
+action = Action("PICKUP", "A")
+
+if is_legal(state, action):
     print("The action is legal")
 ```
 
-The same check is available through the `Action` object:
+The same check is available through the action object:
 
 ```python
-pickup.is_legal(state)
+action.is_legal(state)
 ```
 
 Apply a legal action with `apply_action()`:
 
 ```python
-from environment import apply_action
-
-next_state = apply_action(state, pickup)
+next_state = apply_action(state, action)
 ```
 
-`apply_action()` returns a new `State` and does not modify the original state. Attempting to apply an illegal action raises `InvalidActionError`. This guarantees that illegal actions cannot leave partial changes in the state.
+`apply_action()` always returns a new validated `State`; it never modifies the input state. Applying an illegal action raises `InvalidActionError` before any effects are applied. This guarantees atomic transitions and prevents partial state updates.
 
-## Generating Legal Actions
+## Legal-action generation
 
-Use `get_legal_actions()` to obtain every action that can currently be executed:
+Use either the module-level function or the equivalent `State` method:
 
 ```python
-from environment import get_legal_actions
-
 actions = get_legal_actions(state)
+actions_from_state = state.get_legal_actions()
+assert actions == actions_from_state
 ```
 
-Actions are returned in a deterministic order. This is important for reproducible BFS, Hybrid GA, and experiment results.
+The result contains every action that satisfies its preconditions and no illegal actions. Its order is deterministic:
+
+1. `PICKUP`
+2. `PUTDOWN`
+3. `STACK`
+4. `UNSTACK`
+
+Within each group, block names and target names are sorted. This makes BFS results reproducible and allows Hybrid GA genes to select actions by stable index.
+
+For example:
+
+```python
+state = State({"A": "TABLE", "B": "TABLE"})
+get_legal_actions(state)
+# [Action("PICKUP", "A"), Action("PICKUP", "B")]
+```
+
+## Simulating action sequences
+
+The `simulator.py` module provides `SimulationResult` and `simulate()` for executing a sequence of actions with the shared symbolic rules.
+
+```python
+initial = State({"A": "TABLE", "B": "TABLE"})
+goal = State({"A": "B", "B": "TABLE"})
+actions = [Action("PICKUP", "A"), Action("STACK", "A", "B")]
+
+result = simulate(initial, actions, goal)
+
+result.success           # True
+result.final_state       # State({"A": "B", "B": "TABLE"})
+result.executed_actions  # both actions
+result.invalid_actions   # []
+```
+
+The simulator always starts from a copy of `initial_state`, so the caller's state remains unchanged. It calls the common `is_legal()` and `apply_action()` functions rather than implementing a second set of action rules.
+
+### Strict mode
+
+Strict mode is the default and is intended for BFS and Hybrid Planner execution:
+
+```python
+result = simulate(initial, actions, goal, strict=True)
+```
+
+The first illegal action raises `InvalidActionError`.
+
+### Evaluation mode
+
+Use `strict=False` for unconstrained GA chromosome evaluation:
+
+```python
+result = simulate(initial, candidate_actions, goal, strict=False)
+```
+
+In evaluation mode, illegal actions are added to `result.invalid_actions`, do not change the state, and execution continues with the next action. Legal actions are added to `result.executed_actions`.
+
+`success` is calculated as follows:
+
+- with a goal: the final state must exactly match the goal;
+- without a goal: the sequence must contain no invalid actions.
+
+The invalid-action list remains available separately so the fitness function can penalize illegal proposals.
 
 ## Tests
 
-Environment tests are located in `tests/test_state.py` and `tests/test_actions.py`.
+Environment tests are located in:
 
-Run the tests from the project root with:
+- `tests/test_state.py`;
+- `tests/test_actions.py`;
+- `tests/test_simulator.py`.
+
+Run all tests from the project root:
 
 ```bash
 python -m pytest -q
 ```
 
-The tests cover state validation, block analysis, legal and illegal cases for all four actions, atomic action application, and deterministic legal-action generation.
+The tests cover state validation, block analysis, all four action types, atomic transitions, deterministic legal-action generation, goal checking, strict simulation, evaluation-mode simulation, and preservation of the initial state.
