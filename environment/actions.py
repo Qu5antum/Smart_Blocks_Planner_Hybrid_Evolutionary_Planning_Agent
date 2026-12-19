@@ -11,7 +11,7 @@ class InvalidActionError(ValueError):
     """Raised when an action cannot be executed in the given state."""
 
 
-_ACTION_ORDER = {"PICKUP": 0, "PUTDOWN": 1, "STACK": 2, "UNSTACK": 3}
+_ACTION_ORDER = ("PICKUP", "PUTDOWN", "STACK", "UNSTACK")
 _ACTION_NAMES = frozenset(_ACTION_ORDER)
 
 
@@ -131,7 +131,7 @@ def get_legal_actions(state: State) -> list[Action]:
     actions: list[Action] = []
     blocks = sorted(state.blocks)
 
-    for name in ("PICKUP", "PUTDOWN", "STACK", "UNSTACK"):
+    for name in _ACTION_ORDER:
         if name in {"PICKUP", "PUTDOWN"}:
             candidates = (Action(name, block) for block in blocks)
 

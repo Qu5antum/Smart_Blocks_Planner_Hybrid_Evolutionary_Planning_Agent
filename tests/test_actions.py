@@ -115,6 +115,38 @@ def test_legal_actions_are_deterministic_and_complete() -> None:
     assert first == [Action("PICKUP", "A"), Action("PICKUP", "B")]
 
 
+def test_legal_actions_include_putdown_and_stack_in_group_order() -> None:
+    state = State({"A": "HAND", "B": "TABLE", "C": "TABLE"})
+
+    assert get_legal_actions(state) == [
+        Action("PUTDOWN", "A"),
+        Action("STACK", "A", "B"),
+        Action("STACK", "A", "C"),
+    ]
+    assert state.get_legal_actions() == get_legal_actions(state)
+
+
+def test_legal_actions_include_only_clear_unstack_and_pickup_candidates() -> None:
+    state = State({"A": "B", "B": "TABLE", "C": "TABLE"})
+
+    assert get_legal_actions(state) == [
+        Action("PICKUP", "C"),
+        Action("UNSTACK", "A", "B"),
+    ]
+
+
+def test_legal_actions_are_unique_and_sorted_inside_each_group() -> None:
+    state = State({"C": "TABLE", "A": "HAND", "B": "TABLE"})
+    actions = get_legal_actions(state)
+
+    assert len(actions) == len(set(actions))
+    assert actions == [
+        Action("PUTDOWN", "A"),
+        Action("STACK", "A", "B"),
+        Action("STACK", "A", "C"),
+    ]
+
+
 def test_unknown_block_action_is_illegal_without_modifying_state() -> None:
     state = State({"A": "TABLE"})
     action = Action("PICKUP", "B")
