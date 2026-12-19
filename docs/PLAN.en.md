@@ -38,21 +38,21 @@ Can combining a Genetic Algorithm with symbolic action validation produce better
 
 ## 2.1. Features We Must Implement
 
-| Feature | Priority |
-|---|---|
-| Blocks World environment | Required |
-| State representation | Required |
-| Four basic actions | Required |
-| Preconditions and effects | Required |
-| Legal action validation | Required |
-| Classical BFS planner | Required |
-| Unconstrained Genetic Algorithm | Required |
-| Hybrid Genetic Algorithm | Required |
-| Fitness evaluation | Required |
-| 2D block visualization | Required |
-| Interactive Streamlit dashboard | Required |
-| Performance comparison | Required |
-| Automated tests | Required |
+| Feature | Priority | Current status |
+|---|---|---|
+| Blocks World environment | Required | Completed |
+| State representation | Required | Completed |
+| Four basic actions | Required | Completed |
+| Preconditions and effects | Required | Completed |
+| Legal action validation | Required | Completed |
+| Classical BFS planner | Required | Pending |
+| Unconstrained Genetic Algorithm | Required | Pending |
+| Hybrid Genetic Algorithm | Required | Pending |
+| Fitness evaluation | Required | Pending |
+| 2D block visualization | Required | Pending |
+| Interactive Streamlit dashboard | Required | Pending |
+| Performance comparison | Required | Pending |
+| Automated tests | Required | Environment tests completed; planner tests pending |
 
 ## 2.2. Features We Will Not Implement
 
@@ -1433,3 +1433,19 @@ The project aims to demonstrate how evolutionary algorithms can be integrated wi
 BFS provides a classical baseline, the unconstrained Genetic Algorithm demonstrates evolutionary search without action filtering, and the Hybrid Planner demonstrates how symbolic constraints can guide evolutionary planning.
 
 The final evaluation will determine the practical advantages and limitations of each approach.
+---
+# 23. Stage 6 Integration Handoff
+
+The shared environment contract has been prepared for team integration in [docs/CONTRACT.en.md](CONTRACT.en.md). It contains the current and planned file list, canonical State and Action construction examples, a complete plan execution example, strict and evaluation-mode simulator usage, the shared planner result contract, exception behavior, verification commands, and an integration checklist.
+
+The environment implementation is ready for BFS, unconstrained GA, Hybrid GA, experiments, and dashboard work to use without duplicating state or action semantics.
+
+---
+
+# 24. Current Implementation Status
+
+The repository currently contains the completed Blocks World environment and its automated tests. The implemented files are `environment/state.py`, `environment/actions.py`, `environment/simulator.py`, `environment/__init__.py`, `tests/test_state.py`, `tests/test_actions.py`, and `tests/test_simulator.py`.
+
+The completed environment supports validated `State` objects, `TABLE` and `HAND` supports, state copying and stable keys, complete goal comparison, clear-block and hand queries, the `PICKUP`, `PUTDOWN`, `STACK`, and `UNSTACK` actions, atomic transitions, deterministic legal-action generation, and strict or evaluation-mode plan simulation.
+
+The BFS planner, unconstrained GA, Hybrid GA, shared planning-result implementation, experiments, visualization, Streamlit application, and their integration tests are not present yet. They remain the next implementation tasks and must use the shared environment contract instead of duplicating state or action rules.

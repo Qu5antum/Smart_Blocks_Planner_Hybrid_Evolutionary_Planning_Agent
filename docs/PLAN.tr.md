@@ -38,21 +38,21 @@ Genetic Algorithm ile sembolik eylem doğrulamasının birleştirilmesi, semboli
 
 ## 2.1. Gerçekleştirilecek Özellikler
 
-| Özellik | Öncelik |
-|---|---|
-| Blocks World ortamı | Zorunlu |
-| State representation | Zorunlu |
-| Dört temel eylem | Zorunlu |
-| Preconditions ve effects | Zorunlu |
-| Legal action validation | Zorunlu |
-| Classical BFS Planner | Zorunlu |
-| Unconstrained Genetic Algorithm | Zorunlu |
-| Hybrid Genetic Algorithm | Zorunlu |
-| Fitness evaluation | Zorunlu |
-| 2D blok görselleştirme | Zorunlu |
-| Etkileşimli Streamlit dashboard | Zorunlu |
-| Performans karşılaştırması | Zorunlu |
-| Otomatik testler | Zorunlu |
+| Özellik | Öncelik | Mevcut durum |
+|---|---|---|
+| Blocks World ortamı | Zorunlu | Tamamlandı |
+| State representation | Zorunlu | Tamamlandı |
+| Dört temel eylem | Zorunlu | Tamamlandı |
+| Preconditions ve effects | Zorunlu | Tamamlandı |
+| Legal action validation | Zorunlu | Tamamlandı |
+| Classical BFS Planner | Zorunlu | Beklemede |
+| Unconstrained Genetic Algorithm | Zorunlu | Beklemede |
+| Hybrid Genetic Algorithm | Zorunlu | Beklemede |
+| Fitness evaluation | Zorunlu | Beklemede |
+| 2D blok görselleştirme | Zorunlu | Beklemede |
+| Etkileşimli Streamlit dashboard | Zorunlu | Beklemede |
+| Performans karşılaştırması | Zorunlu | Beklemede |
+| Otomatik testler | Zorunlu | Environment testleri tamamlandı; planner testleri beklemede |
 
 ## 2.2. Proje Kapsamı Dışındaki Özellikler
 
@@ -1437,3 +1437,21 @@ Bu projenin amacı, evrimsel algoritmaların otomatik planlama problemlerini ç�
 BFS klasik bir karşılaştırma noktası oluştururken, Unconstrained Genetic Algorithm eylem filtrelemesi olmadan evrimsel aramayı göstermektedir. Hybrid Planner ise sembolik kısıtlamaların evrimsel planlamayı nasıl yönlendirebileceğini ortaya koymaktadır.
 
 Nihai değerlendirme, her yaklaşımın pratik avantajlarını ve sınırlamalarını belirleyecektir.
+
+
+---
+# 23. Etap 6 Entegrasyon Teslimi
+
+Takım entegrasyonu için ortak environment sözleşmesi [`docs/CONTRACT.en.md`](CONTRACT.en.md) dosyasında hazırlanmıştır. Bu sözleşme mevcut ve planlanan dosya listesini, standart `State` ve `Action` oluşturma örneklerini, tam plan çalıştırma örneğini, strict ve evaluation simulator kullanımını, ortak planning-result sözleşmesini, exception davranışını, doğrulama komutlarını ve entegrasyon kontrol listesini içerir.
+
+Environment uygulaması; BFS, kısıtlamasız GA, Hybrid GA, deneyler ve dashboard tarafından state veya action kuralları yeniden yazılmadan kullanılmaya hazırdır.
+
+---
+
+# 24. Güncel Uygulama Durumu
+
+Repository şu anda tamamlanmış Blocks World environment modülünü ve bu modülün otomatik testlerini içermektedir. Hazır olan dosyalar `environment/state.py`, `environment/actions.py`, `environment/simulator.py`, `environment/__init__.py`, `tests/test_state.py`, `tests/test_actions.py` ve `tests/test_simulator.py` dosyalarıdır.
+
+Tamamlanan environment özellikleri şunlardır: doğrulanan `State` nesneleri, `TABLE` ve `HAND` destekleri, state kopyalama ve kararlı anahtar üretimi, tam hedef karşılaştırması, clear-block ve hand sorguları, `PICKUP`, `PUTDOWN`, `STACK` ve `UNSTACK` eylemleri, atomik state geçişleri, deterministik legal-action üretimi ve strict/evaluation modlarında plan simülasyonu.
+
+BFS planner, kısıtlamasız GA, Hybrid GA, ortak planning-result yapısı, deney modülleri, görselleştirme, Streamlit uygulaması ve bunların entegrasyon testleri henüz eklenmemiştir. Sonraki uygulama adımları bunlardır ve bu modüller ortak environment sözleşmesini kullanmalı, state veya action kurallarını yeniden yazmamalıdır.
