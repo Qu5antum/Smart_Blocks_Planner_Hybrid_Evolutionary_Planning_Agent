@@ -1,87 +1,134 @@
 # Smart Blocks Planner
 
-Smart Blocks Planner, **Blocks World** problemi üzerinde otomatik planlama yöntemlerini inceleyen bir Python projesidir. Projenin amacı, blokların başlangıç konfigürasyonundan hedef konfigürasyonuna ulaşmasını sağlayan geçerli bir eylem planı üretmek ve farklı planlama yaklaşımlarını karşılaştırmaktır.
+Smart Blocks Planner is a Python implementation of evolutionary automated planning for the Blocks World problem. It transforms a complete initial block configuration into a complete goal configuration and compares three planning approaches:
 
-Projede üç planlama yaklaşımı hedeflenmektedir:
+- **BFS** — a deterministic breadth-first search baseline that returns a shortest plan for equal-cost actions.
+- **Unconstrained Genetic Algorithm** — evolves action sequences that may contain illegal actions. Illegal actions are counted, penalized, and leave the state unchanged.
+- **Hybrid Genetic Algorithm** — evolves integer action preferences and decodes each gene against the legal actions available in the current symbolic state.
 
-- **BFS:** Eşit maliyetli eylemler için en kısa çözümü arayan klasik durum-uzayı araması.
-- **Kısıtlamasız Genetik Algoritma (GA):** Eylemleri önceden filtrelemeden deneyen; geçersiz eylemleri kaydeden, durumu değiştirmeyen ve fitness cezası uygulayan yöntem.
-- **Hibrit GA:** Genetik algoritmayı sembolik eylem doğrulamasıyla birleştiren yöntem. Her adımda yalnızca mevcut durumda geçerli eylemler arasından seçim yapar.
+The project uses one shared symbolic environment for state validation, action semantics, simulation, and goal checking. The Streamlit dashboard connects the three production planners to interactive 2D visualization and reproducible benchmark experiments.
 
-## Proje durumu
+## Current implementation
 
-### Tamamlanan etaplar
+The project contains the following completed components:
 
-#### Member 1 — Çevre ve sembolik model
+- validated Blocks World states with `TABLE` and `HAND` supports;
+- atomic `PICKUP`, `PUTDOWN`, `STACK`, and `UNSTACK` actions;
+- deterministic legal-action generation;
+- strict and evaluation-mode plan simulation;
+- BFS with visited-state tracking, parent reconstruction, search limits, and plan verification;
+- unconstrained GA with seeded populations, selection, crossover, mutation, elitism, fitness history, and invalid-action penalties;
+- Hybrid GA with legality-aware chromosome decoding;
+- benchmark scenarios for 3, 4, and 5 blocks;
+- BFS solvability preflight before benchmark measurements;
+- multi-seed experiment execution and metric aggregation;
+- Streamlit dashboard with custom states, preset scenarios, plan execution, charts, and JSON report download;
+- Matplotlib rendering for block states, fitness history, and comparison charts;
+- unit and integration tests for the environment, evolution modules, planners, experiments, and dashboard helpers.
 
-Member 1'in sorumluluğundaki Blocks World çevresi tamamlanmıştır:
+The production dashboard requires all three real planners. It does not use a demo planner fallback.
 
-- `State` sınıfı ve durum doğrulama kuralları;
-- `TABLE` ve `HAND` destekleri;
-- kararlı durum anahtarı (`State.key()`);
-- tam hedef kontrolü (`State.is_goal()`);
-- açık blok ve robot eli sorguları;
-- `PICKUP`, `PUTDOWN`, `STACK` ve `UNSTACK` eylemleri;
-- atomik eylem uygulama;
-- geçerli eylemlerin deterministik üretilmesi;
-- `InvalidStateError` ve `InvalidActionError` istisnaları;
-- katı ve değerlendirme modlarını destekleyen simülatör.
+## Requirements
 
-#### Member 2 — Genetik Algoritma
+- Python 3.11 or newer
+- NumPy
+- Matplotlib
+- Streamlit
+- Pytest
 
-Member 2 — **Raniya Ömeroğlu** — için planlanan ana geliştirme etapları tamamlanmıştır.
+Pinned dependencies are listed in [`requirements.txt`](requirements.txt).
 
-Tamamlanan modüller:
+## Installation
 
-- `Chromosome` sınıfı ve gen doğrulama;
-- tekrarlanabilir rastgele kromozom üretimi;
-- `Population` sınıfı;
-- popülasyon değerlendirme ve fitness saklama;
-- fitness'a göre sıralama;
-- elit kromozomların kopyalanması;
-- tournament selection;
-- single-point crossover;
-- mutation;
-- kromozom fitness değerlendirmesi;
-- hedef ilerlemesi ve geçersiz eylem cezası;
-- kısıtlamasız `GeneticPlanner`;
-- nesiller boyunca fitness geçmişi;
-- random seed ve deney parametrelerinin kaydedilmesi;
-- ortak `PlanningResult` veri yapısı.
+Create and activate a virtual environment from the repository root.
 
-Kullanılan fitness formülü:
+### Windows PowerShell
 
-```text
-Fitness =
-    1000 * GoalReached
-    + 20 * GoalProgress
-    - 2 * PlanLength
-    - 5 * InvalidActions
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-Kısıtlamasız GA değerlendirmesinde geçersiz bir eylem:
+### macOS or Linux
 
-- `invalid_actions` listesine eklenir;
-- mevcut durumu değiştirmez;
-- kromozom değerlendirmesini durdurmaz;
-- fitness hesabında cezalandırılır.
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
 
-### Henüz tamamlanmamış etaplar
+## Run the dashboard
 
-Aşağıdaki çalışmalar projenin sonraki entegrasyon etaplarıdır:
+```powershell
+streamlit run app.py
+```
 
-- BFS planlayıcısı;
-- Hibrit Evolutionary-Symbolic Planner;
-- benchmark senaryoları ve metrik toplama;
-- Streamlit dashboard ve 2D görselleştirme;
-- üç planlayıcının karşılaştırmalı deneyleri;
-- son entegrasyon ve final raporu.
+The dashboard has two tabs:
 
-GA modülleri, mevcut ortak `environment` sözleşmesini kullanacak şekilde hazırlanmıştır. BFS ve Hibrit Planner da aynı `State`, `Action`, `simulate` ve `PlanningResult` sözleşmelerini kullanmalıdır.
+1. **Interactive Planner & 2D View**
+   - choose a preset or define a custom state;
+   - select BFS, Genetic Algorithm, or Hybrid Genetic Algorithm;
+   - configure evolutionary parameters and random seeds;
+   - run a planner;
+   - inspect the initial, goal, and current states;
+   - execute the returned plan one action at a time;
+   - view timing, plan length, invalid actions, explored states, and fitness history.
 
-## Kullanım örneği
+2. **Benchmark & Comparisons**
+   - select the standard 3-, 4-, and 5-block scenarios;
+   - choose the number of evolutionary seeds;
+   - run BFS, GA, and Hybrid GA on the same scenarios;
+   - view aggregated tables and comparison charts;
+   - download the complete benchmark report as JSON.
 
-### Ortam ve simülatör
+Planner execution time is measured around `planner.solve(...)`, before dashboard rendering.
+
+## Run the tests
+
+```powershell
+python -m pytest -q
+```
+
+The test suite covers:
+
+- state validation and copying;
+- clear-block and hand queries;
+- all four action types and their preconditions;
+- atomic state transitions;
+- strict and non-strict simulation;
+- chromosome and population operations;
+- fitness, selection, crossover, and mutation;
+- BFS optimality and search limits;
+- GA result contracts and reproducibility;
+- Hybrid GA legal-action decoding;
+- integration of all three planners;
+- benchmark discovery, solvability verification, metrics, and aggregation;
+- 2D rendering and Streamlit smoke behavior.
+
+## Blocks World model
+
+A state maps every block to exactly one support. A support is another block, `TABLE`, or `HAND`.
+
+```python
+from environment import State
+
+initial = State({
+    "A": State.TABLE,
+    "B": State.TABLE,
+    "C": State.TABLE,
+})
+
+goal = State({
+    "A": "B",
+    "B": "C",
+    "C": State.TABLE,
+})
+```
+
+The environment rejects self-support, unknown supports, cycles, multiple children on one support, multiple held blocks, and held blocks that support another block.
+
+## Action execution example
 
 ```python
 from environment import Action, State, simulate
@@ -96,33 +143,48 @@ goal = State({
     "B": State.TABLE,
 })
 
-actions = [
+plan = [
     Action("PICKUP", "A"),
     Action("STACK", "A", "B"),
 ]
 
-result = simulate(initial, actions, goal)
+result = simulate(initial, plan, goal)
 
-print(result.success)          # True
-print(result.final_state.key())
-# (('A', 'B'), ('B', 'TABLE'))
+assert result.success is True
+assert result.final_state.is_goal(goal)
+assert result.invalid_actions == []
+assert initial.key() == (("A", "TABLE"), ("B", "TABLE"))
 ```
 
-### Kısıtlamasız Genetic Planner
+The four supported actions are:
+
+| Action | Preconditions | Effect |
+|---|---|---|
+| `PICKUP(A)` | `A` is clear, on the table, and the hand is empty | Move `A` to `HAND` |
+| `PUTDOWN(A)` | The robot holds `A` | Move `A` to `TABLE` |
+| `STACK(A, B)` | The robot holds `A` and `B` is clear | Move `A` onto `B` and empty the hand |
+| `UNSTACK(A, B)` | `A` is clear and directly on `B`; the hand is empty | Move `A` to `HAND` |
+
+## Planner examples
+
+### BFS
 
 ```python
-from environment import State
+from planners import BFSPlanner
+
+result = BFSPlanner().solve(initial, goal)
+
+if result.success:
+    print(result.plan)
+    print(result.explored_states)
+```
+
+BFS expands legal successors in deterministic order and uses `State.key()` for visited-state tracking. With equal action costs, the first solution found is shortest.
+
+### Unconstrained Genetic Algorithm
+
+```python
 from planners import GeneticPlanner
-
-initial = State({
-    "A": State.TABLE,
-    "B": State.TABLE,
-})
-
-goal = State({
-    "A": "B",
-    "B": State.TABLE,
-})
 
 planner = GeneticPlanner(
     population_size=100,
@@ -136,71 +198,82 @@ planner = GeneticPlanner(
 )
 
 result = planner.solve(initial, goal)
-
 print(result.success)
 print(result.plan)
 print(result.fitness_history)
-print(result.explored_states)
 ```
 
-Bir GA çalışması başarıya ulaşamazsa `result.success` değeri `False` olur. Genetik algoritmanın BFS gibi optimal çözüm garantisi yoktur.
+During evaluation, illegal proposals are recorded and do not modify the simulated state. A GA run may fail to reach the goal within its configured generation or time limit.
 
-## Ortak planlayıcı sonucu
-
-Tüm planlayıcılar aşağıdaki temel sonucu döndürmelidir:
+### Hybrid Genetic Algorithm
 
 ```python
-@dataclass
-class PlanningResult:
-    success: bool
-    plan: list[Action]
-    execution_time: float
-    explored_states: int
-    fitness_history: list[float]
+from planners import HybridPlanner
+
+planner = HybridPlanner(
+    population_size=100,
+    max_generations=200,
+    chromosome_length=20,
+    mutation_rate=0.10,
+    crossover_rate=0.80,
+    elitism=2,
+    tournament_size=3,
+    seed=42,
+)
+
+result = planner.solve(initial, goal)
 ```
 
-GA için ek olarak random seed ve kullanılan parametreler de sonuçta saklanır.
+Hybrid genes are preferences rather than fixed action identifiers. At every step, the planner obtains the current deterministic legal-action list and selects an action with:
 
-## Testler
+```python
+action_index = gene % len(legal_actions)
+```
 
-Mevcut test dosyaları:
+The Hybrid planner therefore does not execute illegal actions. It is not guaranteed to find a solution or an optimal plan.
+
+## Fitness function
+
+The evolutionary planners use the shared fitness model:
 
 ```text
-tests/
-├── test_state.py
-├── test_actions.py
-├── test_simulator.py
-├── test_chromosome.py
-├── test_population.py
-├── test_fitness.py
-├── test_selection.py
-├── test_crossover.py
-├── test_mutation.py
-└── test_genetic.py
+Fitness =
+    1000 * GoalReached
+    + 20 * GoalProgress
+    - 2 * PlanLength
+    - 5 * InvalidActions
 ```
 
-Test kapsamı:
+For Hybrid GA, `InvalidActions` is always zero because decoding selects only legal actions.
 
-- State doğrulama ve geçersiz yapıların reddedilmesi;
-- blok ilişkileri, açık blok ve robot eli kontrolleri;
-- dört temel eylemin geçerli ve geçersiz durumları;
-- atomik State geçişleri ve orijinal State'in korunması;
-- deterministik ve tekrarsız geçerli eylem üretimi;
-- simülatörün katı ve değerlendirme modları;
-- kromozom üretimi ve bağımsız kopyalama;
-- popülasyon oluşturma, değerlendirme ve elitism;
-- fitness, hedef ilerlemesi ve geçersiz eylem cezası;
-- tournament selection;
-- crossover ve mutation operatörleri;
-- kısıtlamasız Genetic Planner sonucu ve giriş durumlarının korunması.
+## Experiments
 
-Testleri çalıştırmak için:
+The benchmark module defines three standard scenarios:
 
-```powershell
-python -m pytest -q
-```
+| Scenario | Blocks | Difficulty |
+|---|---:|---|
+| Scenario 1 | 3 | Easy |
+| Scenario 2 | 4 | Medium |
+| Scenario 3 | 5 | Hard |
 
-## Proje yapısı
+Before collecting experimental measurements, each selected scenario is solved with the real BFS planner. An unreachable scenario raises an error instead of producing misleading comparison results.
+
+The benchmark records:
+
+- goal achievement rate;
+- valid returned-plan rate;
+- average and best successful plan length;
+- execution time;
+- BFS explored states;
+- evolutionary evaluated chromosomes;
+- generations;
+- invalid actions;
+- mean fitness history;
+- random seeds and benchmark parameters.
+
+BFS runs once per scenario. Evolutionary planners run once per selected seed. Failed evolutionary runs remain in success-rate and timing calculations.
+
+## Project structure
 
 ```text
 Smart_blocks_planner/
@@ -208,8 +281,7 @@ Smart_blocks_planner/
 │   ├── __init__.py
 │   ├── state.py
 │   ├── actions.py
-│   ├── simulator.py
-│   └── README.md
+│   └── simulator.py
 ├── evolution/
 │   ├── __init__.py
 │   ├── chromosome.py
@@ -221,46 +293,34 @@ Smart_blocks_planner/
 ├── planners/
 │   ├── __init__.py
 │   ├── result.py
-│   └── genetic_planner.py
+│   ├── bfs_planner.py
+│   ├── genetic_planner.py
+│   └── hybrid_planner.py
+├── experiments/
+│   ├── __init__.py
+│   ├── benchmark.py
+│   └── metrics.py
+├── visualization/
+│   ├── __init__.py
+│   ├── dashboard.py
+│   └── renderer.py
 ├── tests/
-│   ├── test_state.py
-│   ├── test_actions.py
-│   ├── test_simulator.py
-│   ├── test_chromosome.py
-│   ├── test_population.py
-│   ├── test_fitness.py
-│   ├── test_selection.py
-│   ├── test_crossover.py
-│   ├── test_mutation.py
-│   └── test_genetic.py
 ├── docs/
 │   ├── PLAN.en.md
 │   ├── IMPLEMENTATION.en.md
 │   └── CONTRACT.en.md
+├── app.py
 ├── requirements.txt
-├── MEMBER1.md
-├── MEMBER2.md
 └── README.md
 ```
 
-## Sonraki adımlar
+## Project documentation
 
-1. Member 3 tarafından BFS planlayıcısının uygulanması.
-2. Member 3 tarafından Hibrit GA'nın uygulanması.
-3. Ortak `PlanningResult` sözleşmesiyle tüm planlayıcıların birleştirilmesi.
-4. Member 4 tarafından benchmark ve performans metriklerinin eklenmesi.
-5. Streamlit dashboard ve 2D blok görselleştirmesinin hazırlanması.
-6. En az üç senaryoda BFS, GA ve Hibrit GA karşılaştırması.
-7. Farklı random seed değerleriyle tekrarlanabilir deneyler.
-8. Tüm testlerin çalıştırılması, entegrasyon hatalarının giderilmesi ve final raporunun hazırlanması.
+- [`docs/PLAN.en.md`](docs/PLAN.en.md) — roadmap, responsibilities, acceptance criteria, and project status.
+- [`docs/IMPLEMENTATION.en.md`](docs/IMPLEMENTATION.en.md) — domain model, planner behavior, dashboard design, and experiment methodology.
+- [`docs/CONTRACT.en.md`](docs/CONTRACT.en.md) — shared state, action, simulator, planner-result, and integration contracts.
+- [`AGENTS.md`](AGENTS.md) — repository development rules.
 
-## Teknolojiler
+## Research question
 
-- Python 3.11+
-- Pytest
-- NumPy
-- Matplotlib
-- Streamlit
-- Git ve GitHub
-
-Ayrıntılı teknik plan için `docs/PLAN.en.md`, modül tasarımı için `docs/IMPLEMENTATION.en.md` ve entegrasyon sözleşmesi için `docs/CONTRACT.en.md` dosyaları incelenebilir.
+The project evaluates whether legality-aware symbolic decoding improves evolutionary planning compared with an unconstrained genetic search. BFS provides the shortest-plan baseline for the tested problems. The experiment results determine the practical trade-offs between shortest-path search, unconstrained evolution, and Hybrid GA.
