@@ -82,9 +82,9 @@ def get_default_scenarios() -> list[Scenario]:
     """Return the three canonical benchmark scenarios (3, 4, and 5 blocks)."""
     return [
         Scenario(
-            name="Scenario 1 — Easy (3 Blocks)",
-            difficulty="Easy",
-            description="Stack three table blocks A, B, C into a single tower A -> B -> C.",
+            name="Senaryo 1 — Kolay (3 Blok)",
+            difficulty="Kolay",
+            description="Masadaki A, B ve C bloklarını tek bir A -> B -> C kulesinde birleştir.",
             initial_state=State(
                 {
                     "A": State.TABLE,
@@ -101,9 +101,9 @@ def get_default_scenarios() -> list[Scenario]:
             ),
         ),
         Scenario(
-            name="Scenario 2 — Medium (4 Blocks)",
-            difficulty="Medium",
-            description="Unstack two pairs (A on B, C on D) and build a 4-block tower D -> C -> B -> A.",
+            name="Senaryo 2 — Orta (4 Blok)",
+            difficulty="Orta",
+            description="İki çifti (A, B'nin üzerinde; C, D'nin üzerinde) ayır ve D -> C -> B -> A kulesini oluştur.",
             initial_state=State(
                 {
                     "A": "B",
@@ -122,9 +122,9 @@ def get_default_scenarios() -> list[Scenario]:
             ),
         ),
         Scenario(
-            name="Scenario 3 — Hard (5 Blocks)",
-            difficulty="Hard",
-            description="Reorganize two stacks (A->B->C and D->E) into a single inverted 5-block tower E->D->C->B->A.",
+            name="Senaryo 3 — Zor (5 Blok)",
+            difficulty="Zor",
+            description="İki yığını (A->B->C ve D->E) E->D->C->B->A biçiminde tek bir 5 bloklu kuleye dönüştür.",
             initial_state=State(
                 {
                     "A": "B",

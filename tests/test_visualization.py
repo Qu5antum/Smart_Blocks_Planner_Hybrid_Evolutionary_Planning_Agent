@@ -164,6 +164,6 @@ def test_streamlit_app_renders_without_exception() -> None:
     assert at.title[0].value == "Smart Blocks Planner"
 
     # Trigger "Start Planning" in sidebar and verify no exceptions occur
-    start_btn = next(b for b in at.sidebar.button if b.label == "Start Planning")
+    start_btn = next(b for b in at.sidebar.button if b.label == "Planlamayı Başlat")
     start_btn.click().run()
     assert not at.exception

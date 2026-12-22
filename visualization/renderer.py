@@ -35,6 +35,11 @@ ALGORITHM_COLORS: dict[str, str] = {
     "Genetic Algorithm": "#DC2626",
     "Hybrid Genetic Algorithm": "#059669",
 }
+ALGORITHM_LABELS: dict[str, str] = {
+    "BFS": "BFS",
+    "Genetic Algorithm": "Genetik Algoritma",
+    "Hybrid Genetic Algorithm": "Hibrit Genetik Algoritma",
+}
 
 
 def _color_for_block(block: str) -> str:
@@ -114,7 +119,7 @@ def render_state(
     ax.text(
         total_width / 2.0,
         table_y - table_h / 2.0,
-        "TABLE",
+        "MASA",
         color="#F8FAFC",
         fontsize=9,
         fontweight="bold",
@@ -216,7 +221,7 @@ def render_state(
         ax.text(
             mid_x,
             gripper_y + 0.92,
-            f"HAND: {held}",
+            f"EL: {held}",
             color="#0F172A",
             fontsize=8.5,
             fontweight="bold",
@@ -227,7 +232,7 @@ def render_state(
         ax.text(
             mid_x,
             gripper_y + 0.92,
-            "HAND: EMPTY",
+            "EL: BOŞ",
             color="#64748B",
             fontsize=8.5,
             ha="center",
@@ -248,7 +253,7 @@ def render_state(
 
 def plot_fitness_history(
     histories: Mapping[str, Sequence[float]],
-    title: str = "Best Fitness Across Generations",
+    title: str = "Nesiller Boyunca En İyi Fitness",
     figsize: tuple[float, float] = (6.4, 3.4),
 ) -> Figure:
     """Plot best fitness curves over generations for one or more planners."""
@@ -263,7 +268,13 @@ def plot_fitness_history(
             continue
         generations = np.arange(1, len(values) + 1)
         color = ALGORITHM_COLORS.get(label)
-        ax.plot(generations, values, label=label, linewidth=2.2, color=color)
+        ax.plot(
+            generations,
+            values,
+            label=ALGORITHM_LABELS.get(label, label),
+            linewidth=2.2,
+            color=color,
+        )
         plotted = True
 
     if plotted:
@@ -272,7 +283,7 @@ def plot_fitness_history(
         ax.text(
             0.5,
             0.5,
-            "No fitness history recorded (e.g., BFS or empty run).",
+            "Fitness geçmişi kaydedilmedi (ör. BFS veya boş çalışma).",
             ha="center",
             va="center",
             transform=ax.transAxes,
@@ -281,8 +292,8 @@ def plot_fitness_history(
         )
 
     ax.set_title(title, fontsize=11, fontweight="bold", color="#0F172A")
-    ax.set_xlabel("Generation", fontsize=9.5, color="#334155")
-    ax.set_ylabel("Best Fitness", fontsize=9.5, color="#334155")
+    ax.set_xlabel("Nesil", fontsize=9.5, color="#334155")
+    ax.set_ylabel("En İyi Fitness", fontsize=9.5, color="#334155")
     ax.grid(True, linestyle="--", alpha=0.45, color="#94A3B8")
     fig.tight_layout()
     return fig
@@ -307,7 +318,7 @@ def plot_metric_comparison(
         ax.text(
             0.5,
             0.5,
-            "No benchmark data available.",
+            "Benchmark verisi mevcut değil.",
             ha="center",
             va="center",
             transform=ax.transAxes,
@@ -336,7 +347,7 @@ def plot_metric_comparison(
             x + offset,
             values,
             width=bar_width * 0.92,
-            label=algo,
+            label=ALGORITHM_LABELS.get(algo, algo),
             color=ALGORITHM_COLORS.get(algo),
             edgecolor="#0F172A",
             linewidth=0.6,
