@@ -28,7 +28,6 @@ from experiments.benchmark import (
     DEFAULT_SEEDS,
     PlannerFactory,
     Scenario,
-    build_demo_planners,
     discover_planners,
     get_default_scenarios,
     run_benchmark,
@@ -84,25 +83,23 @@ def compute_step_states(
 
 
 def get_available_planners() -> tuple[dict[str, PlannerFactory], dict[str, bool]]:
-    """Return planner factories for all three algorithms and whether each is real.
+    """Return the three production planner factories.
 
-    Real planners from ``planners/`` are used automatically whenever available.
-    Missing slots fall back to ``DemoPlanner`` so the dashboard remains usable
-    while teammates complete their branches.
+    A missing planner is an integration error, not a reason to run an
+    experimental placeholder. The boolean mapping is retained for the UI and
+    tests, and is always true for a valid final integration.
     """
     real_planners = discover_planners()
-    demo_planners = build_demo_planners()
-
-    planners: dict[str, PlannerFactory] = {}
-    is_real: dict[str, bool] = {}
-    for algo in ALL_ALGORITHMS:
-        if algo in real_planners:
-            planners[algo] = real_planners[algo]
-            is_real[algo] = True
-        else:
-            planners[algo] = demo_planners[algo]
-            is_real[algo] = False
-    return planners, is_real
+    missing = [algo for algo in ALL_ALGORITHMS if algo not in real_planners]
+    if missing:
+        raise RuntimeError(
+            "Production planner integration is incomplete; missing: "
+            + ", ".join(missing)
+        )
+    return (
+        {algo: real_planners[algo] for algo in ALL_ALGORITHMS},
+        {algo: True for algo in ALL_ALGORITHMS},
+    )
 
 
 def _init_session_state() -> None:
@@ -240,11 +237,6 @@ def _render_interactive_tab(
 
     st.sidebar.header("2. Planner Settings")
     algorithm = st.sidebar.selectbox("Planning Algorithm", list(ALL_ALGORITHMS))
-    if not is_real[algorithm]:
-        st.sidebar.info(
-            f"Using placeholder DemoPlanner for **{algorithm}** until "
-            f"`planners/` is merged."
-        )
 
     ga_params: dict[str, Any] = {}
     if algorithm != ALGORITHM_BFS:
@@ -428,12 +420,8 @@ def _render_benchmark_tab(
     """Render Tab 2: Multi-Scenario Benchmark & Performance Comparison Graphs."""
     st.subheader("Experimental Benchmark Comparison")
     if not all(is_real.values()):
-        missing = [name for name, real in is_real.items() if not real]
-        st.info(
-            "Placeholder DemoPlanner is currently active for: "
-            + ", ".join(missing)
-            + ". Once teammates merge `planners/`, real implementations will load automatically."
-        )
+        st.error("The benchmark requires all three production planners.")
+        return
 
     b_c1, b_c2, b_c3 = st.columns([2, 1, 1])
     selected_names = b_c1.multiselect(

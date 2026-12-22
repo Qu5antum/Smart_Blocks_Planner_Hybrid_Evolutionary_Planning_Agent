@@ -14,7 +14,6 @@ from experiments import (
     PlanningResult,
     Scenario,
     aggregate_runs,
-    build_demo_planners,
     evaluate_run,
     get_default_scenarios,
     run_benchmark,
@@ -155,7 +154,7 @@ def test_run_benchmark_executes_bfs_once_and_evolutionary_per_seed() -> None:
 
     planners = {
         ALGORITHM_BFS: lambda seed, params: ExactPlanner(),
-        ALGORITHM_HYBRID_GA: build_demo_planners()[ALGORITHM_HYBRID_GA],
+        ALGORITHM_HYBRID_GA: lambda seed, params: ExactPlanner(),
     }
 
     report = run_benchmark([scenario], planners, seeds=[10, 11, 12])

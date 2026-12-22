@@ -149,6 +149,7 @@ def test_get_available_planners_returns_all_three_algorithms() -> None:
     planners, is_real = get_available_planners()
     assert set(planners) == {"BFS", "Genetic Algorithm", "Hybrid Genetic Algorithm"}
     assert set(is_real) == set(planners)
+    assert all(is_real.values())
 
 
 def test_streamlit_app_renders_without_exception() -> None:

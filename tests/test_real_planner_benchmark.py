@@ -55,5 +55,7 @@ def test_real_planners_are_discoverable_and_benchmark_compatible() -> None:
     assert all(run.execution_time >= 0.0 for run in report.runs)
     assert all(run.plan_length >= 0 for run in report.runs)
     assert len(report.aggregates) == 3
+    assert report.parameters["bfs_solvability_verified"] is True
+    assert report.parameters["verified_scenarios"] == [scenario.name]
     assert scenario.initial_state.key() == initial_key
     assert scenario.goal_state.key() == goal_key

@@ -11,12 +11,11 @@ from __future__ import annotations
 import importlib
 import inspect
 import json
-import random
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Protocol, Sequence
 
-from environment import Action, State, apply_action, get_legal_actions
+from environment import State
 
 from .metrics import (
     AggregateMetrics,
@@ -148,90 +147,6 @@ def get_default_scenarios() -> list[Scenario]:
     ]
 
 
-class DemoPlanner:
-    """Lightweight placeholder planner used only until teammate planners are merged.
-
-    It uses ``environment.get_legal_actions`` and ``apply_action`` to produce a
-    short legal exploratory walk (never mutating caller states) so the
-    dashboard, renderer, and benchmark pipeline can be exercised end-to-end
-    before ``planners/`` is added.
-    """
-
-    def __init__(
-        self,
-        mode: str = ALGORITHM_HYBRID_GA,
-        *,
-        seed: int | None = 42,
-        max_steps: int = 12,
-        generations: int = 20,
-    ) -> None:
-        self.mode = mode
-        self.seed = seed
-        self.max_steps = max_steps
-        self.generations = generations
-
-    def solve(self, initial_state: State, goal_state: State) -> PlanningResult:
-        start_time = time.perf_counter()
-        rng = random.Random(self.seed)
-        current = initial_state.copy()
-        plan: list[Action] = []
-        explored = 1
-        invalid_count = 0
-
-        if current.is_goal(goal_state):
-            return PlanningResult(
-                success=True,
-                plan=[],
-                execution_time=time.perf_counter() - start_time,
-                explored_states=1,
-                fitness_history=[1000.0] if self.mode != ALGORITHM_BFS else [],
-                invalid_actions=0,
-                generations=1 if self.mode != ALGORITHM_BFS else 0,
-                evaluated_chromosomes=1 if self.mode != ALGORITHM_BFS else 0,
-                seed=self.seed,
-            )
-
-        for _ in range(self.max_steps):
-            legal = get_legal_actions(current)
-            if not legal:
-                break
-            action = rng.choice(legal)
-            current = apply_action(current, action)
-            plan.append(action)
-            explored += 1
-            if current.is_goal(goal_state):
-                break
-
-        success = current.is_goal(goal_state)
-        fitness_history: list[float] = []
-        generations = 0
-        evaluated = 0
-
-        if self.mode != ALGORITHM_BFS:
-            generations = self.generations
-            evaluated = self.generations * 20
-            base = 20.0 if self.mode == ALGORITHM_HYBRID_GA else -10.0
-            if self.mode == ALGORITHM_GA:
-                invalid_count = rng.randint(1, 5)
-            for gen in range(generations):
-                progress = base + gen * (3.5 if self.mode == ALGORITHM_HYBRID_GA else 1.5)
-                fitness_history.append(round(progress, 2))
-            if success:
-                fitness_history[-1] = 1000.0 + len(goal_state.blocks) * 20 - 2 * len(plan)
-
-        return PlanningResult(
-            success=success,
-            plan=plan,
-            execution_time=time.perf_counter() - start_time,
-            explored_states=explored,
-            fitness_history=fitness_history,
-            invalid_actions=invalid_count,
-            generations=generations,
-            evaluated_chromosomes=evaluated,
-            seed=self.seed,
-        )
-
-
 def _instantiate_with_supported_kwargs(
     cls: type[Any], seed: int | None, params: dict[str, Any]
 ) -> Any:
@@ -308,27 +223,6 @@ def discover_planners() -> dict[str, PlannerFactory]:
     return found
 
 
-def build_demo_planners() -> dict[str, PlannerFactory]:
-    """Return placeholder demo factories for all three algorithm slots."""
-    return {
-        ALGORITHM_BFS: lambda seed, params: DemoPlanner(
-            ALGORITHM_BFS, seed=seed, max_steps=int(params.get("chromosome_length", 12))
-        ),
-        ALGORITHM_GA: lambda seed, params: DemoPlanner(
-            ALGORITHM_GA,
-            seed=seed,
-            max_steps=int(params.get("chromosome_length", 12)),
-            generations=int(params.get("max_generations", 20)),
-        ),
-        ALGORITHM_HYBRID_GA: lambda seed, params: DemoPlanner(
-            ALGORITHM_HYBRID_GA,
-            seed=seed,
-            max_steps=int(params.get("chromosome_length", 12)),
-            generations=int(params.get("max_generations", 20)),
-        ),
-    }
-
-
 def run_benchmark(
     scenarios: Sequence[Scenario],
     planners: dict[str, PlannerFactory],
@@ -338,6 +232,10 @@ def run_benchmark(
 ) -> BenchmarkReport:
     """Run all provided planners across all scenarios and aggregate metrics.
 
+    Every scenario is verified once with the real BFS implementation before
+    evolutionary runs begin. This prevents benchmark tables from silently
+    including an unreachable problem definition.
+
     - Deterministic algorithms (``BFS``) are run once per scenario.
     - Evolutionary algorithms are run once per seed in ``seeds``.
     - Planner execution time is measured directly around ``planner.solve(...)``.
@@ -346,6 +244,21 @@ def run_benchmark(
     params = dict(parameters or {})
     seed_list = list(seeds)
     runs: list[RunMetrics] = []
+
+    from planners.bfs_planner import BFSPlanner
+
+    solvability: dict[str, bool] = {}
+    for scenario in scenarios:
+        verification = BFSPlanner().solve(
+            scenario.initial_state.copy(), scenario.goal_state.copy()
+        )
+        solvability[scenario.name] = verification.success
+        if not verification.success:
+            raise ValueError(
+                f"Benchmark scenario is not solvable by BFS: {scenario.name}"
+            )
+    params.setdefault("bfs_solvability_verified", True)
+    params["verified_scenarios"] = list(solvability)
 
     for scenario in scenarios:
         for algo_name, factory in planners.items():
